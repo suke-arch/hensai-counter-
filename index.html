@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="返済記録帳">
+<title>返済記録帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2b2622;
+    --paper:#f4ecdc;
+    --vermillion:#b5402e;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    background:radial-gradient(circle at 30% 0%, #fbf6ea 0%, #e8ddc6 100%);
+    background-attachment:fixed;
+    font-family:'Zen Kaku Gothic New',sans-serif;
+    color:var(--ink);
+    display:flex;justify-content:center;
+    padding:20px 14px 48px;
+    min-height:100%;
+  }
+  .card{
+    width:100%;max-width:440px;background:var(--paper);
+    border:1px solid #ddcfb0;border-radius:16px;
+    padding:22px 20px 26px;
+    box-shadow:0 18px 40px -22px rgba(80,60,30,.55);
+  }
+  .header{display:flex;align-items:center;gap:12px;margin-bottom:18px;}
+  .stamp{
+    width:42px;height:42px;border-radius:8px;border:2.5px solid var(--vermillion);
+    color:var(--vermillion);display:flex;align-items:center;justify-content:center;
+    font-family:'Shippori Mincho',serif;font-weight:700;font-size:22px;
+    transform:rotate(-6deg);flex-shrink:0;
+  }
+  .title{font-family:'Shippori Mincho',serif;font-weight:700;font-size:22px;letter-spacing:1px;}
+  .subtitle{font-size:13px;color:#8a7d62;margin-top:2px;}
+
+  .counter{text-align:center;padding:8px 0 4px;}
+  .bigNum{font-family:'Shippori Mincho',serif;font-weight:700;font-size:64px;line-height:1;font-variant-numeric:tabular-nums;}
+  .slash{font-size:28px;color:#b3a486;}
+  .remain{margin-top:10px;font-size:15px;color:#6b5f48;}
+  .remainNum{font-family:'Shippori Mincho',serif;font-size:20px;color:var(--vermillion);padding:0 2px;}
+  .doneTag{display:inline-block;color:var(--vermillion);font-weight:700;font-family:'Shippori Mincho',serif;font-size:18px;border:2px solid var(--vermillion);border-radius:6px;padding:3px 14px;}
+  .barTrack{margin-top:16px;height:8px;border-radius:99px;background:#e2d4b6;overflow:hidden;}
+  .barFill{height:100%;background:linear-gradient(90deg,var(--vermillion),#cf6a4a);border-radius:99px;transition:width .5s cubic-bezier(.2,.8,.2,1);width:0;}
+  .pct{margin-top:6px;font-size:12px;color:#9a8d70;font-variant-numeric:tabular-nums;}
+
+  .grid{display:grid;grid-template-columns:repeat(11,1fr);gap:5px;margin:20px 0 22px;}
+  .cell{aspect-ratio:1/1;border-radius:5px;background:#e7dac0;border:1px solid #dcceae;display:flex;align-items:center;justify-content:center;font-size:9px;color:#b3a486;font-variant-numeric:tabular-nums;transition:all .25s ease;}
+  .cell.filled{background:var(--vermillion);border-color:var(--vermillion);color:#fbeee6;box-shadow:0 2px 5px -2px rgba(140,40,20,.6);}
+
+  .inputRow{display:flex;gap:8px;margin-bottom:12px;}
+  .inputRow input{flex:1;min-width:0;padding:11px 12px;border-radius:9px;border:1px solid #d3c4a3;background:#fbf6ec;font-size:16px;color:var(--ink);font-family:inherit;outline:none;}
+  .recordBtn{width:100%;padding:16px;border-radius:11px;border:none;background:var(--vermillion);color:#fdf3ed;font-family:'Shippori Mincho',serif;font-weight:700;font-size:18px;letter-spacing:1px;cursor:pointer;box-shadow:0 8px 18px -8px rgba(150,45,25,.7);margin-bottom:12px;}
+  .recordBtn:disabled{background:#c3b596;color:#f0e8d6;box-shadow:none;cursor:default;}
+
+  .subActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
+  .ghost{flex:1 1 0;min-width:92px;padding:10px 8px;border-radius:9px;border:1px solid #d3c4a3;background:transparent;color:#6b5f48;font-size:13px;font-family:inherit;cursor:pointer;}
+  .ghost:disabled{opacity:.45;cursor:default;}
+
+  .panel{margin-top:16px;padding:14px;border-radius:11px;background:#fbf6ec;border:1px solid #e0d2b3;}
+  .panel.hidden{display:none;}
+  .panelTitle{font-family:'Shippori Mincho',serif;font-weight:700;font-size:15px;margin-bottom:6px;}
+  .panelNote{font-size:12.5px;color:#8a7d62;line-height:1.6;margin-bottom:10px;}
+  textarea{width:100%;height:120px;padding:10px;border-radius:8px;border:1px solid #d3c4a3;background:#fff;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--ink);resize:vertical;outline:none;}
+  .panelBtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .primarySm{flex:1;min-width:100px;padding:10px;border-radius:8px;border:none;background:var(--ink);color:var(--paper);font-size:13px;font-family:inherit;cursor:pointer;}
+  .primarySm:disabled{opacity:.45;cursor:default;}
+  .ghostSm{padding:10px 16px;border-radius:8px;border:1px solid #d3c4a3;background:transparent;color:#6b5f48;font-size:13px;font-family:inherit;cursor:pointer;}
+  .msg{margin-top:8px;font-size:13px;color:var(--vermillion);}
+
+  .empty{text-align:center;color:#9a8d70;padding:16px 0;font-size:14px;}
+  .histRow{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid #ece0c8;}
+  .histNum{width:30px;height:30px;border-radius:50%;flex-shrink:0;background:var(--vermillion);color:#fbeee6;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .histMain{flex:1;min-width:0;}
+  .histDate{font-size:15px;font-variant-numeric:tabular-nums;}
+  .histTime{font-size:12px;color:#9a8d70;margin-left:6px;}
+  .histMeta{font-size:12.5px;color:#8a7d62;margin-top:2px;display:flex;gap:8px;}
+  .histAmount{color:var(--vermillion);font-weight:700;}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="header">
+    <div class="stamp">済</div>
+    <div>
+      <div class="title">返済記録帳</div>
+      <div class="subtitle">全 55 回</div>
+    </div>
+  </div>
+
+  <div class="counter">
+    <div class="bigNum"><span id="count">0</span><span class="slash"> / 55</span></div>
+    <div class="remain" id="remain"></div>
+    <div class="barTrack"><div class="barFill" id="bar"></div></div>
+    <div class="pct" id="pct">0%</div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="inputRow" id="inputRow">
+    <input id="amount" inputmode="numeric" placeholder="金額 (任意)">
+    <input id="note" placeholder="メモ (任意)">
+  </div>
+
+  <button class="recordBtn" id="recordBtn">＋ 1回 記録する</button>
+
+  <div class="subActions">
+    <button class="ghost" id="undoBtn">1つ戻す</button>
+    <button class="ghost" id="histBtn">履歴 (0)</button>
+    <button class="ghost" id="backupBtn">書き出し</button>
+    <button class="ghost" id="restoreBtn">読み込み</button>
+  </div>
+
+  <!-- history -->
+  <div class="panel hidden" id="histPanel">
+    <div id="histBody"></div>
+  </div>
+
+  <!-- backup -->
+  <div class="panel hidden" id="backupPanel">
+    <div class="panelTitle">バックアップの書き出し</div>
+    <div class="panelNote">下のテキストをコピーするか、ファイルとして保存してください。これがあれば後でいつでも復元できます。</div>
+    <textarea id="backupText" readonly></textarea>
+    <div class="panelBtns">
+      <button class="primarySm" id="copyBtn">コピー</button>
+      <button class="primarySm" id="downloadBtn">ファイルで保存</button>
+      <button class="ghostSm" data-close>閉じる</button>
+    </div>
+  </div>
+
+  <!-- restore -->
+  <div class="panel hidden" id="restorePanel">
+    <div class="panelTitle">バックアップの読み込み</div>
+    <div class="panelNote">以前「書き出し」したテキストを貼り付けて復元します。現在の記録は上書きされます。</div>
+    <textarea id="restoreText" placeholder="ここにバックアップを貼り付け"></textarea>
+    <div class="msg" id="restoreMsg"></div>
+    <div class="panelBtns">
+      <button class="primarySm" id="doRestoreBtn">復元する</button>
+      <button class="ghostSm" data-close>閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var TOTAL = 55;
+  var KEY = "repayment_v1";
+  var payments = [];
+
+  // ---- storage (degrade gracefully if blocked) ----
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw){ var p = JSON.parse(raw); if(Array.isArray(p)) payments = p; }
+    }catch(e){ /* blocked or unavailable: stay in memory */ }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(payments)); }catch(e){}
+  }
+
+  // ---- helpers ----
+  function pad(n){ return String(n).padStart(2,"0"); }
+  function fmtDate(iso){ var d=new Date(iso); return d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate()); }
+  function fmtTime(iso){ var d=new Date(iso); return pad(d.getHours())+":"+pad(d.getMinutes()); }
+
+  // ---- elements ----
+  var $ = function(id){ return document.getElementById(id); };
+  var grid = $("grid");
+
+  // build grid once
+  for(var i=0;i<TOTAL;i++){
+    var c=document.createElement("div");
+    c.className="cell"; c.textContent=i+1; c.id="cell"+i;
+    grid.appendChild(c);
+  }
+
+  function render(){
+    var count = payments.length;
+    var remaining = TOTAL - count;
+    var pct = Math.round(count/TOTAL*100);
+    var done = count >= TOTAL;
+
+    $("count").textContent = count;
+    $("pct").textContent = pct + "%";
+    $("bar").style.width = pct + "%";
+    $("histBtn").textContent = "履歴 (" + count + ")";
+
+    $("remain").innerHTML = done
+      ? '<span class="doneTag">完済しました</span>'
+      : '残り <strong class="remainNum">' + remaining + '</strong> 回';
+
+    for(var i=0;i<TOTAL;i++){
+      var cell = $("cell"+i);
+      if(i<count) cell.classList.add("filled"); else cell.classList.remove("filled");
+    }
+
+    $("recordBtn").disabled = done;
+    $("recordBtn").textContent = done ? "全 55 回 完了" : "＋ 1回 記録する";
+    $("undoBtn").disabled = count === 0;
+    $("inputRow").style.display = done ? "none" : "flex";
+
+    renderHistory();
+  }
+
+  function renderHistory(){
+    var body = $("histBody");
+    if(payments.length === 0){
+      body.innerHTML = '<div class="empty">まだ記録がありません</div>';
+      return;
+    }
+    var html = "";
+    for(var i=payments.length-1;i>=0;i--){
+      var p = payments[i];
+      var meta = "";
+      if(p.amount || p.note){
+        meta = '<div class="histMeta">' +
+          (p.amount ? '<span class="histAmount">'+escapeHtml(p.amount)+'</span>' : '') +
+          (p.note ? '<span>'+escapeHtml(p.note)+'</span>' : '') + '</div>';
+      }
+      html += '<div class="histRow">' +
+        '<div class="histNum">' + (i+1) + '</div>' +
+        '<div class="histMain"><div class="histDate">' + fmtDate(p.date) +
+        ' <span class="histTime">' + fmtTime(p.date) + '</span></div>' + meta + '</div></div>';
+    }
+    body.innerHTML = html;
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g,function(m){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
+    });
+  }
+
+  // ---- actions ----
+  $("recordBtn").addEventListener("click", function(){
+    if(payments.length >= TOTAL) return;
+    var amt = $("amount").value.trim();
+    var note = $("note").value.trim();
+    payments.push({ id:Date.now(), date:new Date().toISOString(), amount:amt||null, note:note||null });
+    $("amount").value=""; $("note").value="";
+    save(); render();
+  });
+
+  $("undoBtn").addEventListener("click", function(){
+    if(payments.length === 0) return;
+    payments.pop(); save(); render();
+  });
+
+  // panels
+  function hideAll(){ ["histPanel","backupPanel","restorePanel"].forEach(function(id){ $(id).classList.add("hidden"); }); }
+  function toggle(id){ var el=$(id); var wasHidden=el.classList.contains("hidden"); hideAll(); if(wasHidden) el.classList.remove("hidden"); }
+
+  $("histBtn").addEventListener("click", function(){ toggle("histPanel"); });
+
+  $("backupBtn").addEventListener("click", function(){
+    $("backupText").value = JSON.stringify(payments, null, 2);
+    $("copyBtn").textContent = "コピー";
+    toggle("backupPanel");
+  });
+
+  $("restoreBtn").addEventListener("click", function(){
+    $("restoreMsg").textContent = "";
+    toggle("restorePanel");
+  });
+
+  document.querySelectorAll("[data-close]").forEach(function(b){
+    b.addEventListener("click", hideAll);
+  });
+
+  $("copyBtn").addEventListener("click", function(){
+    var ta = $("backupText");
+    ta.select(); ta.setSelectionRange(0,99999);
+    var ok=false;
+    try{ ok = document.execCommand("copy"); }catch(e){}
+    if(navigator.clipboard){ navigator.clipboard.writeText(ta.value).then(function(){},function(){}); ok=true; }
+    $("copyBtn").textContent = ok ? "コピーしました ✓" : "コピー";
+    setTimeout(function(){ $("copyBtn").textContent="コピー"; }, 2000);
+  });
+
+  $("downloadBtn").addEventListener("click", function(){
+    var blob = new Blob([$("backupText").value], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    var d = new Date();
+    a.href = url;
+    a.download = "返済記録_backup_" + d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate()) + ".json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  $("doRestoreBtn").addEventListener("click", function(){
+    try{
+      var parsed = JSON.parse($("restoreText").value);
+      if(!Array.isArray(parsed)) throw new Error();
+      payments = parsed.filter(function(p){ return p && p.date; }).slice(0,TOTAL).map(function(p,i){
+        return { id:p.id||Date.now()+i, date:p.date, amount:p.amount!=null?p.amount:null, note:p.note!=null?p.note:null };
+      });
+      save(); render();
+      $("restoreMsg").style.color="var(--vermillion)";
+      $("restoreMsg").textContent = payments.length + "件を復元しました";
+      $("restoreText").value = "";
+    }catch(e){
+      $("restoreMsg").textContent = "読み込めませんでした。バックアップの内容を確認してください。";
+    }
+  });
+
+  // init
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
